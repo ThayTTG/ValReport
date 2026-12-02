@@ -2475,3 +2475,15 @@ body.com-nav .conta-chip { order: 2; }
 .rp-hab i { position: absolute; right: -4px; bottom: -4px; min-width: 12px; height: 12px; padding: 0 2px; border-radius: 6px; background: var(--destaque); color: #fff; font: 700 8.5px/12px inherit; font-family: inherit; font-style: normal; text-align: center; }
 .rp-times { max-height: min(calc(100dvh - var(--topo-altura, 60px) - 340px), 860px); overflow-y: auto; scrollbar-width: thin; }
 @media (max-width: 1100px) { .rp-times { max-height: none; } }
+
+/* v52 · Nota ValReport no mapa */
+.nota-mapa { min-width: 34px; justify-content: center; font-variant-numeric: tabular-nums; letter-spacing: .02em; cursor: help; }
+.nota-mapa--grande { min-width: 44px; font-size: 14px; padding: 4px 10px; }
+.nota-mapa--calibrando { background: transparent; border: 1px dashed var(--borda); color: var(--suave); }
+.nota-mapa-linha { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.nota-mapa-linha > span:first-child { color: var(--suave); font-weight: 600; min-width: 62px; }
+.notas-mapas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.notas-mapas__item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--raio-p, 10px); background: var(--superficie-2); }
+.notas-mapas__item span:last-child { display: grid; line-height: 1.25; }
+.tabela-notas td, .tabela-notas th { text-align: center; white-space: nowrap; }
+.tabela-notas th[scope="row"], .tabela-notas thead th:first-child { text-align: left; }

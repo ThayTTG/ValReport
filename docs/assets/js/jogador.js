@@ -11,6 +11,7 @@ import { linha, linhaElo, histograma, precisao, moldeMapa, desenharCalor, callou
 import { calcularRecordes, gradeRecordes } from "./recordes.js";
 import { htmlHabilidadesJogador } from "./habilidades.js";
 import { htmlAtributos } from "./atributos.js";
+import { notasDoJogador, linhaNota, seloNota, EXPLICACAO } from "./notamapa.js";
 import { temCoroa, coroaSobre } from "./coroa.js";
 
 /** Todo cartão do perfil pode ser minimizado (a escolha vale para todos os jogadores, neste aparelho) */
@@ -181,7 +182,8 @@ function linkCalor(slug, f, mapa) {
 function mapas(itens, slug, f) {
   const grupos = agrupar(itens, (it) => it.p.mapa).sort((a, b) => b.itens.length - a.itens.length);
   if (!grupos.length) return vazio("Nenhum mapa com estes filtros");
-  return secao("Mapas", `<div class="grade-mapas">${grupos.map(({ chave, s: g, itens: l }) => {
+  const notas = notasDoJogador(slug);
+  return secaoNotas(notas) + secao("Mapas", `<div class="grade-mapas">${grupos.map(({ chave, s: g, itens: l }) => {
     const [ra, rva] = g.lados.a, [rd, rvd] = g.lados.d;
     const ag = agrupar(l, (it) => it.m.ag).sort((a, b) => b.itens.length - a.itens.length)[0];
     const partidas = `#/j/${encodeURIComponent(slug)}/partidas${filtrosQuery({ ...f, mapa: chave })}`;
@@ -191,6 +193,7 @@ function mapas(itens, slug, f) {
         <div class="lado-barra"><span>Vitórias</span>${barra(g.win, g.win >= 0.5 ? "vitoria" : "derrota")}<span>${pct(g.win)}</span></div>
         <div class="lado-barra"><span>Ataque</span>${barra(div(rva, ra))}<span>${pct(div(rva, ra))} <small class="suave">${ra}r</small></span></div>
         <div class="lado-barra"><span>Defesa</span>${barra(div(rvd, rd))}<span>${pct(div(rvd, rd))} <small class="suave">${rd}r</small></span></div>
+        ${linhaNota(notas.get(chave))}
         <div class="grade-stats" style="grid-template-columns:repeat(4,1fr);margin-top:4px">
           ${tile("K/D", num(g.kd, 2))}${tile("ADR", num(g.adr))}${tile("HS%", pct(g.hsp))}${tile("Impacto", sinal(g.impr, 1, "%"), "", classeSinal(g.impr, 1))}
         </div>
@@ -199,6 +202,15 @@ function mapas(itens, slug, f) {
           <a class="botao-secundario botao-mini" href="${esc(linkCalor(slug, f, chave))}">${icone("fogo")} Mapa de calor</a></div>
       </div></article>`;
   }).join("")}</div>`) + resumosMapas(itens);
+}
+
+// Nota ValReport em cada mapa (v52): não segue os filtros da tela, como uma nota de verdade
+function secaoNotas(notas) {
+  if (!notas.size) return "";
+  const lst = [...notas].sort((a, b) => (a[1].calibrando - b[1].calibrando) || b[1].nota - a[1].nota || b[1].n - a[1].n);
+  return secao("Nota em cada mapa", `<div class="notas-mapas">${lst.map(([mapa, r]) =>
+    `<div class="notas-mapas__item">${seloNota(r, { grande: true })}<span><strong>${esc(mapa)}</strong><small class="suave">${r.calibrando ? `calibrando · ${r.n} partida${r.n === 1 ? "" : "s"}` : `${r.nota}/500 · ${r.n} partida${r.n === 1 ? "" : "s"}`}</small></span></div>`).join("")}</div>
+    <p class="suave pequeno" style="margin-top:10px">${EXPLICACAO}</p>`);
 }
 
 // Resumo do mapa a cada 5 partidas, separando solo (sem a equipe) e com a equipe

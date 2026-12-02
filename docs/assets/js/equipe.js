@@ -11,6 +11,7 @@ import { abas, filtrosQuery } from "./jogador.js";
 import { viewTaticas, podeVerTaticas, contarTaticasPorMapa } from "./taticas.js";
 import { viewMapPool, viewComps, viewCalls, podeVerPlanejamento, blocoMapPool } from "./planejamento.js";
 import { viewAgenda } from "./agenda.js";
+import { notasDoJogador, mediaEquipe, seloNota, seloMedia, EXPLICACAO } from "./notamapa.js";
 import { seloContexto } from "./contexto.js";
 import { viewAnalista } from "./analista.js";
 import { viewRever } from "./rever.js";
@@ -360,7 +361,7 @@ async function mapasEquipe(f, q) {
     const x = regioes.get(r) || { n: 0, quem: new Map() }; x.n++; x.quem.set(ev.quem, (x.quem.get(ev.quem) || 0) + 1); regioes.set(r, x);
   }
   const top = [...regioes].sort((a, b) => b[1].n - a[1].n).slice(0, 6);
-  const html = `<div class="grade-mapas">${cartoes}</div>
+  const html = `${tabelaNotas()}<div class="grade-mapas">${cartoes}</div>
     <div id="calor-equipe">${secao(`Mapa de calor da equipe · ${mapa}`, `<div class="grade-mapa"><div class="cartao">${moldeMapa(mapa)}</div><div class="pilha">
       ${taticas ? cartaoTaticasMapa(mapa, taticas.get(mapa) || 0, notaMapa(mapa)?.texto) : blocoNota("mapa", mapa, notaMapa(mapa)?.texto, { titulo: `Plano da IGL · ${mapa}` })}
       ${cartao("Mapa", `<div class="chips">${mapas.map((m) => `<button class="chip" style="cursor:pointer;${m === mapa ? "border-color:var(--destaque);color:var(--destaque-texto)" : ""}" type="button" data-param="cm" data-valor="${esc(m)}" aria-pressed="${m === mapa}">${esc(m)}</button>`).join("")}</div>
@@ -371,6 +372,20 @@ async function mapasEquipe(f, q) {
     desenharCalor(el, mapa, evs, { mostrar: "ambos" });
     if (q.get("foco") === "calor") el.querySelector("#calor-equipe")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } };
+}
+
+/** v52: Nota ValReport de cada jogador em cada mapa e a média da equipe (só Competitivo e Premier) */
+function tabelaNotas() {
+  const membros = membrosCom().map((e) => ({ e, notas: notasDoJogador(e.slug) })).filter((x) => x.notas.size);
+  if (!membros.length) return "";
+  const mapas = [...new Set(membros.flatMap((x) => [...x.notas.keys()]))];
+  const linhas = mapas.map((mapa) => ({ mapa, media: mediaEquipe(membros.map((x) => x.notas.get(mapa))) }))
+    .sort((a, b) => (b.media?.nota ?? -1) - (a.media?.nota ?? -1));
+  const tab = `<div class="rolagem"><table class="tabela tabela-notas"><thead><tr><th>Mapa</th><th>Equipe</th>${membros.map((x) => `<th>${esc(x.e.apelido)}</th>`).join("")}</tr></thead>
+    <tbody>${linhas.map(({ mapa, media }) => `<tr><th scope="row">${esc(mapa)}</th>
+      <td>${media ? `${seloMedia(media)} <small class="suave">${media.nota}</small>` : `<span class="suave pequeno">—</span>`}</td>
+      ${membros.map((x) => `<td>${seloNota(x.notas.get(mapa))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return secao("Nota de cada um em cada mapa", `${tab}<p class="suave pequeno" style="margin-top:10px">${EXPLICACAO} A média da equipe usa só quem já saiu da calibração. Passe o dedo ou o mouse numa letra para ver os números.</p>`);
 }
 
 /** Topo simples para quando a equipe ainda não tem estatísticas (as Táticas funcionam mesmo assim) */
@@ -406,7 +421,7 @@ export async function viewEquipe(aba, f, q, { semDados = false } = {}) {
   let corpo = "", depois = null;
   const semFiltros = ["formacoes", "semana", "adversarios"].includes(aba);
   if (!B.partidas.length) corpo = vazio("Ainda não há partidas exportadas", "<p>Rode o report no PC para gerar os dados do site.</p>");
-  else if (aba === "visao") { const mp = blocoMapPool(); corpo = mp.html + visao(f); depois = mp.depois; }   // v26: a pool votada no topo
+  else if (aba === "visao") { const mp = blocoMapPool(); corpo = mp.html + visao(f); depois = mp.depois; }   // v52: a pool votada no topo
   else if (aba === "partidas") { const ps = partidasDaEquipe(f); corpo = listaEquipe(ps.slice(0, Number(q.get("n") || 40))) || vazio("Nenhuma partida com estes filtros"); if (ps.length > Number(q.get("n") || 40)) corpo += `<p style="text-align:center;margin-top:14px"><button class="limpar" type="button" data-param="n" data-valor="${Number(q.get("n") || 40) + 40}">Mostrar mais</button></p>`; }
   else if (aba === "formacoes") corpo = formacoes();
   else if (aba === "semana") corpo = semana();
