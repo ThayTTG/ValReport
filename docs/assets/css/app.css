@@ -1217,6 +1217,9 @@ button.chip { cursor: pointer; }
 .tat-cartao__corpo { padding: 14px 16px 16px; display: grid; gap: 10px; flex: 1; align-content: start; }
 .tat-cartao__titulo { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
 .tat-cartao__secoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.tat-cartao__comp { display: flex; gap: 6px; }
+.tat-cartao__ag { width: 30px; height: 30px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--superficie-2); border: 1px solid var(--borda); font-size: 11px; font-weight: 700; color: var(--suave); }
+.tat-cartao__ag img { width: 100%; height: 100%; object-fit: cover; }
 .tat-cartao__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--suave); font-size: 13px; }
 .tat-cartao__meta > span { display: inline-flex; align-items: center; gap: 5px; }
 .tat-cartao__meta svg { font-size: 15px; }

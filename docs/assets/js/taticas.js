@@ -340,7 +340,7 @@ export async function contarTaticasPorMapa() {
   } catch (e) { return null; }
 }
 
-function cartaoTatica(t, urls, mapas) {
+function cartaoTatica(t, urls, mapas, agentes = []) {
   const capa = t.capa && urls[t.capa];
   // sem foto escolhida, o cartão usa a faixa do mapa (como os cartões da aba Mapas)
   const faixa = !capa && mapas.find((m) => m.nome.toLowerCase() === String(t.mapa || "").toLowerCase())?.faixa;
@@ -354,6 +354,10 @@ function cartaoTatica(t, urls, mapas) {
       <div class="tat-cartao__corpo">
         <strong class="tat-cartao__titulo">${esc(t.titulo || "Sem nome")}</strong>
         ${(resumo.secoes || []).length ? `<span class="tat-cartao__secoes">${resumo.secoes.slice(0, 4).map((s) => `<span class="selo">${esc(s)}</span>`).join("")}${resumo.secoes.length > 4 ? `<span class="selo">+${resumo.secoes.length - 4}</span>` : ""}</span>` : ""}
+        ${(t.agentes || []).length ? `<span class="tat-cartao__comp" aria-label="Composição: ${esc(t.agentes.join(", "))}">${t.agentes.slice(0, 5).map((n) => {
+          const a = agentes.find((x) => x.nome.toLowerCase() === String(n).toLowerCase());
+          return `<span class="tat-cartao__ag" title="${esc(n)}">${a?.icone ? `<img src="${esc(a.icone)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : esc(String(n).slice(0, 2))}</span>`;
+        }).join("")}</span>` : ""}
         <span class="tat-cartao__meta">
           ${resumo.videos ? `<span>${icone("video")} ${resumo.videos} vídeo${resumo.videos === 1 ? "" : "s"}</span>` : ""}
           ${resumo.pontos ? `<span>${icone("pino")} ${resumo.pontos} ponto${resumo.pontos === 1 ? "" : "s"}</span>` : ""}
@@ -376,9 +380,10 @@ export async function viewTaticas(q) {
   const mapaSel = q.get("tm") || "", ladoSel = ["ataque", "defesa"].includes(q.get("tl")) ? q.get("tl") : "";
   const mapasUsados = [...new Set(lista.map((t) => t.mapa || "Geral"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const filtrada = lista.filter((t) => (!mapaSel || (t.mapa || "Geral") === mapaSel) && (!ladoSel || t.lado === ladoSel || t.lado === "ambos"));
-  const [urls, mapas] = await Promise.all([
+  const [urls, mapas, agentes] = await Promise.all([
     (async () => { try { return await assinar(BALDE, filtrada.map((t) => t.capa).filter(Boolean)); } catch (e) { return {}; } })(),
     mapasValorant().catch(() => []),
+    agentesValorant().catch(() => []),
   ]);
   let planos = [];
   if (dados.pode_editar) { try { planos = await rpc("taticas_planos_pendentes", { p_equipe: B.equipeAtual.id }); } catch (e) { planos = []; } }
@@ -401,7 +406,7 @@ export async function viewTaticas(q) {
         </div>
       </div>
       <p class="suave pequeno tat-contagem" aria-live="polite">${filtrada.length} estratégia${filtrada.length === 1 ? "" : "s"}${mapaSel ? ` em ${esc(mapaSel)}` : ""}</p>
-      ${filtrada.length ? `<div class="tat-grade">${filtrada.map((t) => cartaoTatica(t, urls, mapas)).join("")}</div>` : vazio("Nenhuma estratégia com estes filtros")}
+      ${filtrada.length ? `<div class="tat-grade">${filtrada.map((t) => cartaoTatica(t, urls, mapas, agentes)).join("")}</div>` : vazio("Nenhuma estratégia com estes filtros")}
       <p class="vazio tat-sem-resultado" hidden><strong>Nenhuma estratégia com esse nome</strong></p>`
       : vazio("Nenhuma estratégia ainda", dados.pode_editar ? "<p>Crie a primeira em <strong>Nova estratégia</strong>: dá para montar seções com textos, desenhos no mapa, vídeos, prints e apresentações.</p>" : "<p>Quando a liderança publicar uma estratégia, ela aparece aqui.</p>")}
     <p class="form-msg" role="status" hidden></p>
