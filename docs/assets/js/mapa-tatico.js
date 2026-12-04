@@ -24,11 +24,11 @@ function rotulos(mapa) {
   if (!mapa?.t) return "";
   const [xm, ym, xs, ys] = mapa.t;
   return (mapa.callouts || []).map(([sup, reg, x, y]) => {
-    const site = reg === "Site", spawn = reg === "Spawn";
+    const site = reg === "Site" || reg === "Ponto", spawn = reg === "Spawn" || reg === "Surgimento";
     const u = y * xm + xs, v = x * ym + ys;
     if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return "";
-    const txt = site ? sup : spawn ? (String(sup).includes("Attacker") ? "ATQ" : "DEF") : `${sup} ${reg}`;
-    return `<span class="rotulo-mapa ${site ? "" : spawn ? "spawn" : "lugar"}" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">${esc(txt)}</span>`;
+    const txt = site ? sup : spawn ? (/Attacker|Atacante/.test(String(sup)) ? "ATQ" : "DEF") : `${sup} ${reg}`;
+    return `<span class="rotulo-mapa ${site ? "" : spawn ? "spawn" : "nome-lugar"}" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">${esc(txt)}</span>`;
   }).join("");
 }
 const agenteDe = (ctx, nome) => ctx?.agentes?.find((a) => a.nome.toLowerCase() === String(nome || "").toLowerCase());

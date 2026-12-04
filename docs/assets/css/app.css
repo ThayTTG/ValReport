@@ -1348,8 +1348,8 @@ button.chip { cursor: pointer; }
 .tat-mapa__aviso { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #b7add0; font-size: 14px; }
 .tat-mapa__quadro .rotulo-mapa { position: absolute; z-index: 1; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 999px; background: rgba(160, 104, 255, .92); color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; pointer-events: none; }
 .tat-mapa__quadro .rotulo-mapa.spawn { background: rgba(47, 40, 67, .92); color: #c9c1db; font-size: 10px; }
-.tat-mapa__quadro .rotulo-mapa.lugar { display: none; padding: 0 5px; background: rgba(17, 14, 26, .8); color: #e6e0f2; font-size: 10px; font-weight: 600; }
-.tat-mapa__quadro.com-nomes .rotulo-mapa.lugar { display: block; }
+.tat-mapa__quadro .rotulo-mapa.nome-lugar { display: none; padding: 0 5px; background: rgba(17, 14, 26, .8); color: #e6e0f2; font-size: 10px; font-weight: 600; }
+.tat-mapa__quadro.com-nomes .rotulo-mapa.nome-lugar { display: block; }
 .tat-mapa__desenho { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .tat-traco { stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .tat-traco--seta { stroke-dasharray: 20 13; }
