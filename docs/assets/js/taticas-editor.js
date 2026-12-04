@@ -6,6 +6,7 @@ import { esc, icone, imagem, dataHora, hora, relativo, vazio } from "./util.js";
 import { B } from "./dados.js";
 import { rpc, enviarArquivo, assinar, listarArquivos, apagarArquivos } from "./nuvem.js";
 import { agentesValorant, mapasValorant } from "./valapi.js";
+import { lerPlanejamento, compDe, podeVerPlanejamento } from "./planejamento.js";
 import {
   BALDE, LADOS, FONTES, novoId, textoErro, lerLinkVideo, formatarTempo, urlSegura, htmlMidia, ligarMidias, arquivosDoDoc,
   htmlDocumento, ligarConteudo, textoRico, esquecerTatica, esquecerLista, podeEditarTaticas, selAgente,
@@ -174,9 +175,23 @@ function opcoesMapa() {
   if (E.doc.mapa && !nomes.includes(E.doc.mapa)) nomes.push(E.doc.mapa);
   return `<option value="">Qualquer mapa</option>${nomes.map((n) => `<option value="${esc(n)}"${n === E.doc.mapa ? " selected" : ""}>${esc(n)}</option>`).join("")}`;
 }
+// Comp do mapa definida em Mapas → Comp e defaults (planejamento), na ordem dos slots.
+function compDoMapa() {
+  const mapa = E.doc.mapa;
+  if (!mapa || !E.plano) return [];
+  const chave = Object.keys(E.plano.defaults || {}).find((k) => k.toLowerCase() === mapa.toLowerCase());
+  return chave ? compDe(E.plano, chave).map((s) => s.agente).filter(Boolean) : [];
+}
+function opcoesAgente(lista) {
+  return lista.map((a) => `<option value="${esc(a.nome)}">${esc(a.nome)}</option>`).join("");
+}
 function htmlMeta() {
   const d = E.doc, capa = d.capa && E.urls[d.capa];
   const livres = E.agentes.filter((a) => !d.agentes.includes(a.nome));
+  const comp = compDoMapa().map((n) => n.toLowerCase());
+  const daComp = comp.map((n) => livres.find((a) => a.nome.toLowerCase() === n)).filter(Boolean);
+  const outros = livres.filter((a) => !daComp.includes(a));
+  const faltaComp = comp.length && comp.some((n) => !d.agentes.some((x) => x.toLowerCase() === n));
   return `<section class="cartao tat-emeta">
       <div class="tat-emeta__capa${capa ? "" : " vazia"}">
         ${capa ? `<img src="${esc(capa)}" alt="Capa da estratégia" referrerpolicy="no-referrer">` : `<span>${icone("imagem")} Capa (opcional)</span>`}
@@ -193,7 +208,10 @@ function htmlMeta() {
           ${Object.entries(LADOS).map(([k, t]) => `<button type="button" data-acao="lado" data-valor="${k}" aria-pressed="${d.lado === k}">${esc(k === "ambos" ? "Os dois" : t)}</button>`).join("")}</div></fieldset>
         <div class="campo tat-emeta__comp"><span>Composição <small class="suave">(até 5)</small></span>
           <div class="chips">${d.agentes.map((a) => `<span class="tat-agente tat-agente--tirar">${selAgente(a, E)}<button type="button" data-acao="agente-tirar" data-agente="${esc(a)}" aria-label="Tirar ${esc(a)} da composição">${icone("fechar")}</button></span>`).join("")}
-            ${d.agentes.length < 5 ? `<select data-acao="agente-por" aria-label="Pôr agente na composição"><option value="">+ Agente</option>${livres.map((a) => `<option value="${esc(a.nome)}">${esc(a.nome)}</option>`).join("")}</select>` : ""}</div></div>
+            ${d.agentes.length < 5 ? `<select data-acao="agente-por" aria-label="Pôr agente na composição"><option value="">+ Agente</option>${daComp.length
+              ? `<optgroup label="Comp do map pool · ${esc(d.mapa)}">${opcoesAgente(daComp)}</optgroup><optgroup label="Outros agentes">${opcoesAgente(outros)}</optgroup>`
+              : opcoesAgente(livres)}</select>` : ""}
+            ${faltaComp ? `<button type="button" class="botao-secundario botao-mini" data-acao="agente-comp" title="Preenche com a comp de ${esc(d.mapa)} definida em Mapas → Comp e defaults">Usar a comp do map pool</button>` : ""}</div></div>
       </div>
       <p class="form-msg tat-emeta__msg" role="status" hidden></p>
     </section>`;
@@ -404,6 +422,11 @@ async function acao(b, el) {
   const bloco = b.closest("[data-bloco]") ? acharBloco(b.closest("[data-bloco]").dataset.bloco) : null;
   switch (a) {
     case "lado": E.doc.lado = b.dataset.valor; mudou({ redesenhar: true }); break;
+    case "agente-comp": {
+      const nomes = compDoMapa().map((n) => E.agentes.find((a) => a.nome.toLowerCase() === n.toLowerCase())?.nome || n);
+      if (nomes.length) { E.doc.agentes = nomes.slice(0, 5); mudou({ redesenhar: true }); }
+      break;
+    }
     case "agente-tirar": E.doc.agentes = E.doc.agentes.filter((x) => x !== b.dataset.agente); mudou({ redesenhar: true }); break;
     case "tirar-capa": E.doc.capa = null; mudou({ redesenhar: true }); break;
     case "secao-abrir": E.secao = b.dataset.secao; E.problemas = null; desenhar(); break;
@@ -715,13 +738,14 @@ export async function viewEditor(id) {
     return { titulo: "Tática", html: vazio("Não foi possível abrir o editor", `<p>${esc(textoErro(e))}</p><p><a href="#/equipe/taticas">Voltar para as Táticas</a></p>`) };
   }
   if (!dados?.doc) return { titulo: "Tática", html: vazio("Estratégia não encontrada", `<p><a href="#/equipe/taticas">Voltar para as Táticas</a></p>`) };
-  const [agentes, mapas] = await Promise.all([agentesValorant(), mapasValorant()]);
+  const [agentes, mapas, plano] = await Promise.all([agentesValorant(), mapasValorant(),
+    podeVerPlanejamento() ? lerPlanejamento().catch(() => null) : null]);
   const doc = normalizar(dados.doc);
   const anterior = E?.id === id ? E : null;
   E = {
     id, equipe: dados.equipe_id, doc, versao: dados.rascunho_versao, publicada: dados.publicada, ehRascunho: dados.eh_rascunho,
     rascunhoPor: dados.eu ? "você" : dados.rascunho_por, rascunhoEm: dados.rascunho_em, secao: anterior?.secao || doc.secoes[0].id,
-    agentes, mapas, urls: {}, mudancas: 0, sujo: false, salvando: false, previa: false, conflito: null, local: null, problemas: null,
+    agentes, mapas, plano, urls: {}, mudancas: 0, sujo: false, salvando: false, previa: false, conflito: null, local: null, problemas: null,
   };
   E.api = { mudou, htmlFonteVideo, aplicarCampoVideo, status, aviso, prepararImagem, regravar, enviarParaTatica };
   Object.defineProperty(E, "mapa", { get() { return this.mapas.find((m) => m.nome.toLowerCase() === String(this.doc.mapa || "").toLowerCase()) || null; } });
