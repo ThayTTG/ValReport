@@ -1,6 +1,7 @@
 // Perfil: "Meu perfil" (editar + pedir a verificação do Riot ID), perfil público e busca por nick#tag
 
 import { esc, icone, imagem, imgCard } from "./util.js";
+import { ligarTracker } from "./tracker.js";
 import { B } from "./dados.js";
 import { rpc, atualizar, funcao, usuario } from "./nuvem.js";
 
@@ -123,9 +124,13 @@ export async function viewPerfilPublico(riot) {
   let p = null;
   try { p = await rpc("perfil_publico", { p_riot_id: riot }); } catch (e) { p = null; }
   if (!p) {
-    return { titulo: "Perfil", html: `<div class="vazio"><strong>Perfil não encontrado</strong>
-      <p>Esse Riot ID não está verificado no ValReport, ou o perfil é visível só para a equipe da pessoa.</p>
-      <p><a class="botao-secundario" href="#/perfil">Meu perfil</a></p></div>` };
+    // v56: sem conta no site (ou perfil só para a equipe dela): mostra as estatísticas públicas da Riot, se o
+    // banco liberar (quem escondeu o histórico ou está no modo protegido continua escondido)
+    if (!/^[^#]{1,16}#[^#]{1,5}$/.test(riot.trim())) {
+      return { titulo: "Perfil", html: `<div class="vazio"><strong>Riot ID inválido</strong><p>Use o formato Nome#TAG.</p></div>` };
+    }
+    return { titulo: riot, html: `<div class="perfil" data-tracker></div>`,
+      depois: (el) => ligarTracker(el.querySelector("[data-tracker]"), riot.trim(), { comCabecalho: true }) };
   }
   const agentes = await listaAgentes();
   p.verificado = Boolean(p.verificado_em);
@@ -139,9 +144,9 @@ export async function viewPerfilPublico(riot) {
         <section class="cartao"><div class="cartao__titulo"><h3>Equipes</h3></div>
           ${equipes ? `<ul class="lista-limpa">${equipes}</ul>` : `<p class="suave pequeno">Nenhuma equipe pública.</p>`}</section>
         <section class="cartao"><div class="cartao__titulo"><h3>Partidas</h3></div>
-          <p class="suave pequeno">${p.historico_publico ? "O histórico de partidas chega ao perfil público na próxima atualização do ValReport." : "Esta pessoa preferiu não mostrar o histórico de partidas."}</p></section>
-      </div></div>`,
-    depois: preencherTitulos,
+          <p class="suave pequeno">${p.historico_publico || p.eh_voce ? "As estatísticas da Riot (ranked, encontros, armas, mapas) estão logo abaixo." : "Esta pessoa preferiu não mostrar o histórico de partidas."}</p></section>
+      </div><div class="trk-area" data-tracker></div></div>`,
+    depois: (el) => { preencherTitulos(el); const t = el.querySelector("[data-tracker]"); if (t) ligarTracker(t, p.riot_id); },
   };
 }
 

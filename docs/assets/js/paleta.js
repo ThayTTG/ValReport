@@ -162,7 +162,7 @@ export function abrirPaleta(inicial = "") {
       return `${cab}<a class="paleta__item${i === sel ? " ativo" : ""}" role="option" id="paleta-${i}" aria-selected="${i === sel}" data-i="${i}" href="${esc(x.href || "#")}">
         ${x.img !== undefined && x.img !== "" ? imagem(x.img, "", "paleta__foto", x.nome || x.rotulo) : `<span class="paleta__ic">${icone(x.ic || "seta")}</span>`}
         <span class="paleta__texto"><strong>${esc(x.rotulo)}</strong>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></a>`;
-    }).join("") : `<p class="paleta__vazio">Nada encontrado. Para achar alguém de fora da equipe, digite o nick#tag.</p>`;
+    }).join("") : `<p class="paleta__vazio">Nada encontrado. Para ver qualquer jogador, digite o Riot ID completo (Nome#TAG).</p>`;
     campo.setAttribute("aria-activedescendant", atuais.length ? `paleta-${sel}` : "");
     lista.querySelector(".ativo")?.scrollIntoView({ block: "nearest" });
   };
@@ -178,6 +178,12 @@ export function abrirPaleta(inicial = "") {
       remotos = (r || []).filter((j) => !(j.mesma_equipe && daEquipe.has(normalizar(j.apelido)))).slice(0, 8).map((j) => ({
         grupo: "Jogadores no ValReport", rotulo: j.riot_id, sub: `${j.apelido}${j.mesma_equipe ? " · da sua equipe" : ""}`,
         img: imgCard(j.riot_card) || null, nome: j.apelido || j.riot_id, href: `#/u/${encodeURIComponent(j.riot_id)}`, chaves: "" }));
+      // v56: um Riot ID completo (Nome#TAG) sempre abre o perfil estilo tracker, mesmo sem conta no site
+      const m = termo.match(/^([^#]{1,16})#([^#\s]{1,5})$/);
+      if (m && !remotos.some((x) => x.rotulo.toLowerCase() === termo.toLowerCase())) {
+        remotos.unshift({ grupo: "Jogadores no ValReport", rotulo: termo, sub: "Ver estatísticas da Riot (ranked, encontros, armas…)", ic: "alvo",
+          href: `#/u/${encodeURIComponent(termo)}`, chaves: "" });
+      }
       desenhar();
     } catch (e) { /* sem conexão: fica só o que é local */ }
   };

@@ -38,5 +38,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/jogador.js": {
+      "maxDuration": 30
+    }
+  }
 }

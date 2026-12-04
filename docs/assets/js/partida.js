@@ -38,7 +38,7 @@ function cabecalho(d, p) {
 function placar(d) {
   const nR = d.rounds?.length || 0, temHab = d.jogadores.some((j) => temContagem(j.hb));
   const colunas = (id) => [
-    { k: "nome", t: "Jogador", v: (j) => j.nome, f: (j) => `<div class="celula-ag">${imagem(imgAgente(j.ag), j.ag)}<div><strong>${j.slug ? `<a href="#/j/${esc(j.slug)}">${esc(j.nome)}</a>` : esc(j.nome)}${j.mvp === 1 ? ` <span class="selo selo--destaque" title="MVP da partida">${icone("trofeu")} MVP</span>` : j.mvp === 2 ? ` <span class="selo" title="MVP do time">${icone("trofeu")}</span>` : ""}</strong><small>${esc(j.ag)} · ${esc(nomeTier(j.tn))}</small></div>${imagem(imgRank(j.tier), nomeTier(j.tn), "rank-mini", "")}</div>` },
+    { k: "nome", t: "Jogador", v: (j) => j.nome, f: (j) => `<div class="celula-ag">${imagem(imgAgente(j.ag), j.ag)}<div><strong>${j.slug ? `<a href="#/j/${esc(j.slug)}">${esc(j.nome)}</a>` : j.rid ? `<a href="#/u/${encodeURIComponent(j.rid)}" title="Ver o perfil de ${esc(j.rid)}">${esc(j.nome)}</a>` : esc(j.nome)}${j.mvp === 1 ? ` <span class="selo selo--destaque" title="MVP da partida">${icone("trofeu")} MVP</span>` : j.mvp === 2 ? ` <span class="selo" title="MVP do time">${icone("trofeu")}</span>` : ""}</strong><small>${esc(j.ag)} · ${esc(nomeTier(j.tn))}</small></div>${imagem(imgRank(j.tier), nomeTier(j.tn), "rank-mini", "")}</div>` },
     { k: "acs", t: "ACS", v: (j) => j.acs }, { k: "k", t: "K", v: (j) => j.k }, { k: "d", t: "D", v: (j) => j.d }, { k: "a", t: "A", v: (j) => j.a },
     { k: "dif", t: "+/–", v: (j) => j.k - j.d, f: (j) => `<span class="${classeSinal(j.k - j.d, 1)}">${sinal(j.k - j.d, 0)}</span>` },
     { k: "kd", t: "K/D", v: (j) => (j.d ? j.k / j.d : j.k), f: (j) => num(j.d ? j.k / j.d : j.k, 2) },

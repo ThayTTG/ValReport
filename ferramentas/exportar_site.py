@@ -8,7 +8,9 @@ docs/data/, que o site (docs/index.html) lê direto no navegador. Nada aqui cham
 Privacidade (veja docs/ e CREDITOS.md):
   - Só aparecem pelo nome os jogadores listados em "site" -> "jogadores_autorizados" no config.json
     (por padrão, só o primeiro jogador da lista, a dona do projeto).
-  - Todo mundo fora disso vira "Aliado 1", "Adversário 3"... (sem Riot ID, sem nome, sem card).
+  - Fora disso, cada jogador aparece pelo Riot ID (v56), que abre o perfil estilo tracker dele no site (as
+    estatísticas respeitam a privacidade de quem tem conta). Com "site" -> "anonimizar_jogadores": true no config,
+    volta ao antigo: "Aliado 1", "Adversário 3"... (sem Riot ID, sem nome, sem card).
   - A chave da API e os webhooks nunca entram nos arquivos exportados.
 
 Uso:
@@ -293,6 +295,7 @@ def detalhe_partida(a, bruta, nosso, slug_de_puuid, cfg, membros_info):
     pls = sorted(bruta.get("players") or [], key=lambda p: (p.get("team_id") != nosso,
                                                              -(g(p, "stats", "score", padrao=0) or 0)))
     idx = {p["puuid"]: i for i, p in enumerate(pls)}
+    anonimo = bool((cfg.get("site") or {}).get("anonimizar_jogadores"))
     cont = Counter()
     jogadores = []
     for p in pls:
@@ -301,8 +304,11 @@ def detalhe_partida(a, bruta, nosso, slug_de_puuid, cfg, membros_info):
         recs = j.get("rounds") or []
         st = p.get("stats") or {}
         slug = slug_de_puuid.get(pu)
+        rid = f"{p.get('name')}#{p.get('tag')}" if p.get("name") and p.get("tag") and not anonimo else None
         if slug:
             nome = membros_info[slug]["apelido"]
+        elif rid:
+            nome = p.get("name")
         else:
             rotulo = "Aliado" if p.get("team_id") == nosso else "Adversário"
             cont[rotulo] += 1
@@ -310,7 +316,7 @@ def detalhe_partida(a, bruta, nosso, slug_de_puuid, cfg, membros_info):
         tiros = (st.get("headshots", 0) or 0) + (st.get("bodyshots", 0) or 0) + (st.get("legshots", 0) or 0)
         n = a["n_rounds"] or 1
         jogadores.append({
-            "nome": nome, "slug": slug, "time": p.get("team_id"), "ag": g(p, "agent", "name") or "?",
+            "nome": nome, "slug": slug, "rid": rid, "time": p.get("team_id"), "ag": g(p, "agent", "name") or "?",
             "tier": 0 if pu in SEM_ELO_PU else (g(p, "tier", "id", padrao=0) or 0),
             "tn": ELO_OCULTO if pu in SEM_ELO_PU else (g(p, "tier", "name") or "Unrated"),
             "k": st.get("kills", 0), "d": st.get("deaths", 0), "a": st.get("assists", 0),

@@ -260,6 +260,46 @@ revoke execute on function public.rounds_revisados_listar(uuid), public.round_ma
 grant execute on function public.rounds_revisados_listar(uuid), public.round_marcar_revisado(uuid, text, int, boolean) to authenticated;
 
 -- =====================================================================
+-- v56 · Perfil estilo tracker de qualquer Riot ID (com ou sem equipe)
+-- O site chama /api/jogador (Vercel), que busca na HenrikDev na hora. Antes, a função do Vercel pergunta aqui, com o
+-- login de quem pediu, se pode: precisa estar logado, respeita quem escondeu o histórico ou está no modo protegido
+-- (só a própria pessoa, a equipe dela e a administradora veem) e segura o ritmo (60 consultas por hora por pessoa).
+-- =====================================================================
+create table if not exists public.riot_consultas (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references auth.users (id) on delete cascade,
+  riot_id text not null check (char_length(riot_id) <= 40),
+  em timestamptz not null default now()
+);
+create index if not exists riot_consultas_usuario on public.riot_consultas (usuario_id, em desc);
+alter table public.riot_consultas enable row level security;
+revoke all on public.riot_consultas from anon, public, authenticated;
+
+create or replace function public.riot_stats_pedir(p_riot_id text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare p public.perfis; v_riot text := btrim(coalesce(p_riot_id, '')); v_n int;
+begin
+  if auth.uid() is null then raise exception 'Faça login primeiro.' using errcode = '42501'; end if;
+  if v_riot !~ '^[^#]{1,16}#[^#]{1,5}$' then return jsonb_build_object('ok', false, 'motivo', 'Riot ID inválido. Use Nome#TAG.'); end if;
+  select * into p from public.perfis where lower(riot_id) = lower(v_riot) and riot_verificado_em is not null;
+  if p.id is not null and p.id <> auth.uid() and not public.eh_admin()
+     and not exists (select 1 from public.membros a join public.membros b on a.equipe_id = b.equipe_id
+                     where a.usuario_id = auth.uid() and b.usuario_id = p.id)
+     and (public.eh_protegido(p.id) or not coalesce(p.historico_publico, true) or p.exclusao_solicitada_em is not null) then
+    return jsonb_build_object('ok', false, 'privado', true, 'motivo', 'Esta pessoa preferiu não mostrar as estatísticas.');
+  end if;
+  delete from public.riot_consultas where em < now() - interval '1 day';
+  select count(*) into v_n from public.riot_consultas where usuario_id = auth.uid() and em > now() - interval '1 hour';
+  if v_n >= 60 and not public.eh_admin() then
+    return jsonb_build_object('ok', false, 'motivo', 'Muitas consultas na última hora. Tente de novo daqui a pouco.');
+  end if;
+  insert into public.riot_consultas (usuario_id, riot_id) values (auth.uid(), v_riot);
+  return jsonb_build_object('ok', true, 'registrado', p.id is not null);
+end $$;
+revoke execute on function public.riot_stats_pedir(text) from public, anon;
+grant execute on function public.riot_stats_pedir(text) to authenticated;
+
+-- =====================================================================
 -- Conferência final: todas as colunas devem mostrar true
 -- =====================================================================
 select exists (select 1 from pg_proc where proname = 'nuvem_disparo_manual') as botao_atualizar,
@@ -267,4 +307,5 @@ select exists (select 1 from pg_proc where proname = 'nuvem_disparo_manual') as 
        coalesce((select prosrc like '%v_eu in (''lider'', ''colider'')%' from pg_proc where proname = 'definir_cargo' limit 1), false) as colider_define_cargos,
        exists (select 1 from pg_proc where proname = 'taticas_indice') as busca_taticas,
        exists (select 1 from pg_proc where proname = 'partida_definir_contexto') as contexto_partidas,
-       exists (select 1 from pg_proc where proname = 'round_marcar_revisado') as rounds_revisados;
+       exists (select 1 from pg_proc where proname = 'round_marcar_revisado') as rounds_revisados,
+       exists (select 1 from pg_proc where proname = 'riot_stats_pedir') as perfil_tracker;
